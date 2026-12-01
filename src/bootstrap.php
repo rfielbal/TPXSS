@@ -42,7 +42,7 @@ function hosting_config(): ?array
         || !is_string($hash) || $hash === '' || (password_get_info($hash)['algo'] ?? null) === null) {
         throw new RuntimeException('Complétez public_url, access_user et access_password_hash dans config-hebergement.php.');
     }
-    $config = $value + ['parsed_url' => $parsed];
+    $config = $value + ['parsed_url' => $parsed, 'trust_proxy_https' => false];
     $config['parsed_url'] = $parsed;
     return $config;
 }
@@ -141,7 +141,16 @@ function local_only(): void
         $https = (!empty($_SERVER['HTTPS']) && strtolower((string)$_SERVER['HTTPS']) !== 'off')
             || strtolower($_SERVER['REQUEST_SCHEME'] ?? '') === 'https'
             || (string)($_SERVER['SERVER_PORT'] ?? '') === '443';
-        if (!$https) stop_request(403, 'HTTPS est obligatoire pour le mode hébergé.');
+        $proxyReportsHttps = strtolower(trim($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https';
+        if (!$https && hosting_config()['trust_proxy_https'] === true && $proxyReportsHttps) {
+            $https = true;
+        }
+        if (!$https) {
+            $message = $proxyReportsHttps
+                ? 'PHP voit HTTP, mais reçoit X-Forwarded-Proto=https. Activez trust_proxy_https uniquement si cet en-tête est remplacé par un proxy de confiance.'
+                : 'PHP ne détecte pas HTTPS. Demandez à l’hébergeur de transmettre le schéma HTTPS à PHP.';
+            stop_request(403, $message);
+        }
     } elseif (!$validServer || getenv('TP_LOCAL_LAB') !== '1'
         || ($_SERVER['REMOTE_ADDR'] ?? '') !== '127.0.0.1'
         || ($_SERVER['HTTP_HOST'] ?? '') !== substr($expected, 7)) {

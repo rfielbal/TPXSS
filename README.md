@@ -50,11 +50,11 @@ L’application accepte l’adresse `https://4719.s3.nuage-peda.fr/TPXSS/public/
    php -r "echo password_hash('choisir-un-mot-de-passe-de-classe', PASSWORD_DEFAULT), PHP_EOL;"
    ```
 
-   Remplacez `access_user` et `access_password_hash` dans `config-hebergement.php`. Conservez le mot de passe choisi pour le donner aux élèves; seul son hash est enregistré dans ce fichier.
+   Remplacez `access_user` et `access_password_hash` dans `config-hebergement.php`. Conservez le mot de passe choisi pour le donner aux élèves; seul son hash est enregistré dans ce fichier. Si le site affiche « HTTPS est obligatoire » alors que l’URL est en HTTPS, activez `trust_proxy_https` seulement après confirmation que l’hébergeur définit `X-Forwarded-Proto` lui-même.
 5. Assurez-vous que PHP peut écrire dans `var/`. Les bases SQLite et les sessions y seront créées automatiquement.
 6. Ouvrez l’adresse exacte ci-dessus en HTTPS. Le navigateur demandera l’utilisateur et le mot de passe de classe.
 
-Le mode hébergé est activé seulement par `config-hebergement.php`, lequel est ignoré par Git. Sans ce fichier, la restriction locale à `127.0.0.1` reste active. En mode hébergé, l’application vérifie l’hôte exact, impose HTTPS, limite l’accès au panneau avec l’authentification HTTP et marque les cookies `Secure`. Le cookie vulnérable reste volontairement lisible par JavaScript pour le scénario du TP.
+Le mode hébergé est activé seulement par `config-hebergement.php`, lequel est ignoré par Git. Sans ce fichier, la restriction locale à `127.0.0.1` reste active. En mode hébergé, l’application vérifie l’hôte exact, impose HTTPS, limite l’accès au panneau avec l’authentification HTTP et marque les cookies `Secure`. Si HTTPS se termine sur un reverse proxy, réglez `trust_proxy_https` à `true` uniquement si ce proxy remplace lui-même l’en-tête `X-Forwarded-Proto`; sinon, demandez à l’hébergeur de transmettre le schéma HTTPS à PHP. Le cookie vulnérable reste volontairement lisible par JavaScript pour le scénario du TP.
 
 Le scénario est intentionnellement vulnérable. Gardez-le réservé à la classe, ne saisissez aucun vrai mot de passe ni cookie personnel, et n’utilisez pas ce domaine pour d’autres applications ou comptes.
 
