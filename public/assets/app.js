@@ -14,7 +14,7 @@ if (journal) {
   const timer = setInterval(async () => {
     if (document.hidden) return;
     try {
-      const response = await fetch('/journal?mode=' + encodeURIComponent(journal.dataset.mode));
+      const response = await fetch(journal.dataset.journalUrl);
       if (!response.ok) return;
       const data = await response.json();
       if (data.last_id > Number(journal.dataset.lastId)) {

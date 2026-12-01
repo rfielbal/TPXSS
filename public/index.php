@@ -5,7 +5,7 @@ require __DIR__ . '/../src/payload.php';
 require __DIR__ . '/../src/layout.php';
 
 local_only();
-$path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+$path = request_path();
 
 // Liste fermée de fichiers publics : la base, les sessions et les sources sont inaccessibles par HTTP.
 if (in_array($path, ['/assets/style.css', '/assets/app.js'], true)) {
@@ -14,7 +14,8 @@ if (in_array($path, ['/assets/style.css', '/assets/app.js'], true)) {
     exit;
 }
 if ($path === '/favicon.ico') { http_response_code(204); exit; }
-if (getenv('TP_ROLE') === 'collector') {
+if (getenv('TP_ROLE') === 'collector'
+    || (hosted_mode() && in_array($path, ['/panel', '/collecte', '/rejouer', '/journal'], true))) {
     require __DIR__ . '/../src/collector.php';
     exit;
 }
@@ -25,7 +26,7 @@ if ($path === '/') {
     exit;
 }
 if (!preg_match('~^/(vulnerable|httponly|protegee)/(connexion|compte|deposer|deconnexion|api/compte)$~', $path, $parts)) {
-    stop_request(404, 'Page inconnue. Revenez à ' . app_url());
+    stop_request(404, 'Page inconnue. Revenez à ' . app_route('/'));
 }
 $mode = $parts[1];
 $action = $parts[2];

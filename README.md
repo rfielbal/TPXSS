@@ -1,10 +1,10 @@
-# Laboratoire local : XSS stockée et session PHP
+# Laboratoire XSS stockée
 
-Ce TP illustre une XSS stockée avec un compte entièrement fictif. Le site victime, le collecteur et les données restent sur la machine locale.
+TP BTS SIO sur une XSS stockée et les cookies de session PHP. Le scénario utilise uniquement le compte fictif Alice et des données synthétiques.
 
-## Démarrer
+## Démarrer en local
 
-Prérequis : PHP 8.1 ou plus récent, avec les extensions `pdo_sqlite`, `curl` et `mbstring`.
+Prérequis : PHP 8.1 ou plus récent, avec `pdo_sqlite`, `curl` et `mbstring`.
 
 Depuis un terminal, dans ce dossier :
 
@@ -12,42 +12,54 @@ Depuis un terminal, dans ce dossier :
 ./demarrer.sh php
 ```
 
-Le mode `php` utilise le serveur intégré de PHP. Le script `./demarrer.sh` sans argument essaie l’instance Apache isolée du TP. Si macOS indique que le fichier n’est pas exécutable, lancez `bash ./demarrer.sh php`.
+Le mode `php` utilise le serveur intégré de PHP. Sans argument, le script essaie l’instance Apache isolée du TP. Si macOS indique que le fichier n’est pas exécutable, lancez `bash ./demarrer.sh php`.
 
-Ouvrez ensuite les deux adresses affichées dans le terminal :
+Ouvrez les adresses affichées dans le terminal :
 
 - Site victime et page de présentation : <http://127.0.0.1:8080/>
 - Panneau de démonstration/collecteur : <http://127.0.0.1:8081/>
 
-Le TP utilise le compte fictif `alice@tp.local` avec le mot de passe `AliceTP!2026`. Les deux champs sont déjà remplis sur la page de connexion.
+Le compte fictif est `alice@tp.local`, mot de passe `AliceTP!2026`. Les champs sont préremplis sur la page de connexion.
 
-## Parcours vulnérable
+## Parcours
 
-1. Dans le panneau du port `8081`, choisissez **Vulnérable**, puis **Préparer le lien piégé**.
-2. Sur le formulaire public du port `8080`, publiez le commentaire prérempli. Il est alors stocké dans SQLite.
-3. Ouvrez le site victime, connectez le compte fictif d’Alice et affichez son mur.
-4. Cliquez sur **Consulter le document partagé**. Le JavaScript enregistré avec le commentaire s’exécute dans l’origine du site victime.
-5. Revenez au panneau du port `8081`, puis cliquez sur **Ouvrir le compte avec ce cookie** pour afficher les données fictives accessibles avec la session capturée.
+1. Dans le panneau, choisissez **Vulnérable**, puis **1. Publier le lien**.
+2. Publiez le commentaire prérempli.
+3. Ouvrez la page de connexion d’Alice, puis son mur.
+4. Cliquez sur **Consulter le document partagé**.
+5. Revenez au panneau et utilisez **Ouvrir le compte avec ce cookie**.
 
-Le résultat compare une requête sans cookie (normalement `401`) à une requête portant le cookie capturé (normalement `200`). Le navigateur n’envoie pas le mot de passe au collecteur. Le script lit l’identifiant du cookie de démonstration, tandis que PHP conserve les données de session côté serveur ; le collecteur montre ensuite qu’un identifiant de session encore valide peut être rejoué.
-
-La variante **Déclencher à l’affichage** utilise une balise `<script>` stockée et s’exécute quand Alice recharge le mur. Le parcours principal attend le clic sur le lien afin de rendre le déclenchement visible.
+Le panneau compare la route privée sans cookie (normalement `401`) et avec l’identifiant capturé (normalement `200`). Après une capture, déconnectez Alice puis rejouez l’identifiant : la session détruite ne doit plus donner accès au compte.
 
 ## Comparer les protections
 
-Les onglets isolent les commentaires et les cookies par scénario :
+- **Vulnérable** : le commentaire est inséré comme HTML. Le script peut lire le cookie de démonstration et les informations fictives affichées dans la page.
+- **HttpOnly seul** : le script tourne, mais JavaScript ne peut pas lire le cookie. Il peut toujours lire les informations affichées et agir avec les droits de la page.
+- **Corrigé** : le commentaire est échappé avant l’affichage et le script reste du texte.
 
-- **Vulnérable** : le commentaire est inséré comme HTML. Le script peut lire le cookie de session et les données fictives présentes dans la page.
-- **HttpOnly seul** : JavaScript ne peut pas lire le cookie. La XSS reste active et peut toujours lire les informations affichées dans le DOM ou agir avec les droits de la page.
-- **Corrigé** : le commentaire est échappé avant l’affichage, avec une politique CSP restrictive. Le code est montré comme texte et ne s’exécute pas.
+## Déployer sur l’hébergement PHP/Apache du TP
 
-Après une capture, déconnectez Alice puis rejouez le cookie : la session détruite ne doit plus donner accès au compte.
+L’application accepte l’adresse `https://4719.s3.nuage-peda.fr/TPXSS/public/index.php`. Les pages et le collecteur passent par ce même point d’entrée PHP avec un paramètre `route`, donc le serveur n’a pas besoin de réécrire les URL.
+
+1. Téléversez le contenu du dossier `Simulation` dans `TPXSS`, en gardant la structure `public/`, `src/`, `var/` et `apache/`.
+2. Vérifiez que l’hébergement fournit PHP 8.1+, `pdo_sqlite`, `curl`, `mbstring` et Apache avec `.htaccess`, `mod_rewrite` et `mod_setenvif` actifs. Les règles protègent `src/`, `var/`, `apache/` et les fichiers de configuration. Ne publiez pas l’application si l’hébergeur ignore ces règles; ne téléversez pas le dossier `.git/`.
+3. Copiez `config-hebergement.exemple.php` en `config-hebergement.php`, complétez-le puis téléversez ce nouveau fichier à la racine `TPXSS`, en dehors de `public/`. Ce fichier est ignoré par Git et ne sera donc pas dans l’archive du dépôt.
+4. Générez le hash du mot de passe de classe avec PHP :
+
+   ```sh
+   php -r "echo password_hash('choisir-un-mot-de-passe-de-classe', PASSWORD_DEFAULT), PHP_EOL;"
+   ```
+
+   Remplacez `access_user` et `access_password_hash` dans `config-hebergement.php`. Conservez le mot de passe choisi pour le donner aux élèves; seul son hash est enregistré dans ce fichier.
+5. Assurez-vous que PHP peut écrire dans `var/`. Les bases SQLite et les sessions y seront créées automatiquement.
+6. Ouvrez l’adresse exacte ci-dessus en HTTPS. Le navigateur demandera l’utilisateur et le mot de passe de classe.
+
+Le mode hébergé est activé seulement par `config-hebergement.php`, lequel est ignoré par Git. Sans ce fichier, la restriction locale à `127.0.0.1` reste active. En mode hébergé, l’application vérifie l’hôte exact, impose HTTPS, limite l’accès au panneau avec l’authentification HTTP et marque les cookies `Secure`. Le cookie vulnérable reste volontairement lisible par JavaScript pour le scénario du TP.
+
+Le scénario est intentionnellement vulnérable. Gardez-le réservé à la classe, ne saisissez aucun vrai mot de passe ni cookie personnel, et n’utilisez pas ce domaine pour d’autres applications ou comptes.
 
 ## Arrêter et réinitialiser
 
-- Arrêt : faites `Ctrl+C` dans le terminal qui a lancé le TP.
-- Effacer les commentaires, les captures et les sessions : depuis ce dossier, exécutez `php reinitialiser.php`.
-
-## Périmètre du laboratoire
-
-Les deux services écoutent uniquement sur `127.0.0.1`. Le JavaScript envoie les données exclusivement au collecteur local du TP ; il ne contacte aucun service externe. Utilisez uniquement le compte fourni et les données synthétiques de cette simulation. N’y saisissez pas de vrai mot de passe ou de cookie personnel.
+- En local : `Ctrl+C` dans le terminal qui a lancé le TP.
+- En local, effacer commentaires, captures et sessions : `php reinitialiser.php`.
+- Sur l’hébergement, supprimez les fichiers SQLite et le contenu de `var/sessions/` depuis le gestionnaire de fichiers, après avoir arrêté ou fermé le TP.

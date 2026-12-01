@@ -15,12 +15,12 @@ if ($action === 'connexion') {
             $_SESSION['user_id'] = (int)$account['id'];
             $_SESSION['logged_at'] = time();
             $_SESSION['csrf'] = bin2hex(random_bytes(24));
-            redirect('/' . $mode . '/compte');
+            redirect(app_route('/' . $mode . '/compte'));
         }
         $error = 'Identifiants incorrects. Utilisez le compte fictif indiqué.';
         http_response_code(422);
     } elseif (current_user()) {
-        redirect('/' . $mode . '/compte');
+        redirect(app_route('/' . $mode . '/compte'));
     }
     page_start('Connexion de la victime', 'victime', $mode);
     mode_tabs($mode, 'connexion');
@@ -44,8 +44,8 @@ if ($action === 'deconnexion') {
     $_SESSION = [];
     session_destroy(); // Le cookie capturé ne permet plus d'accéder au compte.
     $params = session_get_cookie_params();
-    setcookie(session_name(), '', ['expires' => time() - 3600, 'path' => $params['path'], 'httponly' => $params['httponly'], 'samesite' => 'Strict']);
-    redirect('/' . $mode . '/connexion');
+    setcookie(session_name(), '', ['expires' => time() - 3600, 'path' => $params['path'], 'secure' => $params['secure'], 'httponly' => $params['httponly'], 'samesite' => 'Strict']);
+    redirect(app_route('/' . $mode . '/connexion'));
 }
 
 if ($action === 'deposer') {
@@ -59,7 +59,7 @@ if ($action === 'deposer') {
             // Une requête préparée protège le SQL. Elle ne protège PAS l'affichage HTML contre les XSS.
             $query = database('app')->prepare('INSERT INTO comments (mode, author, body, created_at) VALUES (?, ?, ?, ?)');
             $query->execute([$mode, $author, $body, gmdate('c')]);
-            redirect('/' . $mode . '/deposer?publie=1');
+            redirect(app_route('/' . $mode . '/deposer', ['publie' => '1']));
         }
     }
     $isDemo = !$isPost && isset($_GET['exemple']);
@@ -68,7 +68,7 @@ if ($action === 'deposer') {
     mode_tabs($mode, 'deposer');
     ?>
     <div class="page-heading"><p class="eyebrow">ÉTAPE 1/4 · VISITEUR</p><h1>Publier le lien</h1></div>
-    <?php if (isset($_GET['publie'])): ?><div class="alert success" role="status">Commentaire publié. <a href="/<?= e($mode) ?>/connexion">Passer à Alice</a></div><?php endif; ?>
+    <?php if (isset($_GET['publie'])): ?><div class="alert success" role="status">Commentaire publié. <a href="<?= e(app_route('/' . $mode . '/connexion')) ?>">Passer à Alice</a></div><?php endif; ?>
     <?php if ($error): ?><p class="alert error" role="alert"><?= e($error) ?></p><?php endif; ?>
     <section class="card compact-form">
         <form method="post">
@@ -85,7 +85,7 @@ if ($action === 'deposer') {
             <?php endif; ?>
         </form>
     </section>
-    <?php if (!$isDemo): ?><p class="compact-link"><a href="/<?= e($mode) ?>/deposer?exemple=1">Charger le commentaire de démonstration</a></p><?php endif; ?>
+    <?php if (!$isDemo): ?><p class="compact-link"><a href="<?= e(app_route('/' . $mode . '/deposer', ['exemple' => '1'])) ?>">Charger le commentaire de démonstration</a></p><?php endif; ?>
     <?php page_end(); return;
 }
 
@@ -101,21 +101,21 @@ if ($action === 'api/compte') {
     }
     return;
 }
-if (!$user) redirect('/' . $mode . '/connexion');
+if (!$user) redirect(app_route('/' . $mode . '/connexion'));
 $query = database('app')->prepare('SELECT author, body, created_at FROM comments WHERE mode = ? ORDER BY id DESC LIMIT 50');
 $query->execute([$mode]);
 $comments = $query->fetchAll();
 page_start('Compte de la victime', 'victime', $mode);
 mode_tabs($mode, 'connexion');
 ?>
-<div class="page-heading heading-row"><div><p class="eyebrow">ÉTAPE 3/4 · VICTIME</p><h1>Alice est connectée</h1></div><form action="/<?= e($mode) ?>/deconnexion" method="post"><?= csrf_field() ?><button class="secondary" type="submit">Déconnexion</button></form></div>
+<div class="page-heading heading-row"><div><p class="eyebrow">ÉTAPE 3/4 · VICTIME</p><h1>Alice est connectée</h1></div><form action="<?= e(app_route('/' . $mode . '/deconnexion')) ?>" method="post"><?= csrf_field() ?><button class="secondary" type="submit">Déconnexion</button></form></div>
 <section class="card compact-profile"><dl><dt>Compte</dt><dd><?= e($user['name']) ?> · <span data-demo-email><?= e($user['email']) ?></span></dd><dt>Code de démonstration</dt><dd><code data-demo-code><?= e($user['private_code']) ?></code></dd></dl>
     <p class="execution-status" data-xss-resultat aria-live="polite">En attente du clic sur le lien du commentaire.</p>
     <details class="session-details"><summary>Observer le cookie de session</summary><pre class="cookie-readout" data-cookie-name="<?= e(MODES[$mode]['cookie']) ?>">Lecture…</pre></details>
 </section>
-<section class="section"><div class="section-heading"><h2>Mur</h2><a class="button secondary" href="/<?= e($mode) ?>/deposer">Ajouter un commentaire</a></div>
+<section class="section"><div class="section-heading"><h2>Mur</h2><a class="button secondary" href="<?= e(app_route('/' . $mode . '/deposer')) ?>">Ajouter un commentaire</a></div>
     <div class="comments">
-    <?php if (!$comments): ?><div class="empty">Aucun commentaire. <a href="/<?= e($mode) ?>/deposer?exemple=1">Publier l’exemple</a>.</div><?php endif; ?>
+    <?php if (!$comments): ?><div class="empty">Aucun commentaire. <a href="<?= e(app_route('/' . $mode . '/deposer', ['exemple' => '1'])) ?>">Publier l’exemple</a>.</div><?php endif; ?>
     <?php foreach ($comments as $comment): ?>
         <article class="card comment"><div class="comment-heading"><strong><?= e($comment['author']) ?></strong><span>Commentaire enregistré</span></div><div class="comment-body"><?php
             if (MODES[$mode]['escape']) {

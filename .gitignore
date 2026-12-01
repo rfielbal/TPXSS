@@ -1,4 +1,6 @@
 /var/*
 !/var/.gitkeep
+!/var/.htaccess
+/config-hebergement.php
 .DS_Store
 *.textClipping

@@ -1,0 +1,16 @@
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^(?:src|var|apache|\.git)(?:/|$) - [F,L,NC]
+    RewriteRule ^(?:\.|README\.md$|demarrer\.(?:sh|command)$|reinitialiser\.php$|config-hebergement(?:\.exemple)?\.php$) - [F,L,NC]
+    RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+</IfModule>
+
+<IfModule mod_setenvif.c>
+    SetEnvIfNoCase Authorization "(.+)" HTTP_AUTHORIZATION=$1
+</IfModule>
+
+<FilesMatch "^(?:README\.md|\.gitignore|config-hebergement(?:\.exemple)?\.php|demarrer\.(?:sh|command)|reinitialiser\.php)$">
+    Require all denied
+</FilesMatch>

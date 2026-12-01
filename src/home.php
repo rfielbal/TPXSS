@@ -1,9 +1,9 @@
 <?php page_start('TP XSS stockée'); ?>
 <section class="hero hero-simple">
-    <div><p class="eyebrow">TP BTS SIO · LOCAL</p>
+    <div><p class="eyebrow">TP BTS SIO · <?= hosted_mode() ? 'HÉBERGÉ' : 'LOCAL' ?></p>
         <h1>XSS stockée</h1>
         <p>Publie le lien, connecte Alice, clique dessus et observe le résultat.</p>
-        <div class="actions"><a class="button light" href="<?= e(collector_url()) ?>/?mode=vulnerable">Commencer le test</a></div>
+        <div class="actions"><a class="button light" href="<?= e(collector_route('/', ['mode' => 'vulnerable'])) ?>">Commencer le test</a></div>
     </div>
 </section>
 <section class="section">
@@ -20,7 +20,7 @@
         <summary>Comparer les protections</summary>
         <div class="mode-cards compact-modes">
         <?php foreach (MODES as $key => $settings): ?>
-            <article class="card mode-card mode-<?= e($key) ?>"><span class="badge"><?= e($settings['label']) ?></span><p><?= e(mode_explanation($key)) ?></p><a class="text-link" href="<?= e(collector_url()) ?>/?mode=<?= e($key) ?>">Tester</a></article>
+            <article class="card mode-card mode-<?= e($key) ?>"><span class="badge"><?= e($settings['label']) ?></span><p><?= e(mode_explanation($key)) ?></p><a class="text-link" href="<?= e(collector_route('/', ['mode' => $key])) ?>">Tester</a></article>
         <?php endforeach; ?>
         </div>
     </details>
